@@ -574,6 +574,120 @@ ggsave(file.path(ruta_figuras, "efecto_expit.pdf"),
        height = H,
        units = "in")
 
+#---- Densidades para mostrar efecto del expit ----
+
+sd1 <- 3
+sd2 <- 0.5
+
+pi_breaks <- c(0, 0.25, 0.5, 0.75, 1)
+pi_labels <- c("0", "0,25", "0,5", "0,75", "1")
+
+alpha_lim    <- c(-12, 12)
+alpha_breaks <- c(-12, -6, 0, 6, 12)
+
+eps <- 1e-6
+
+p_b0_1 <- ggplot() +
+  stat_function(fun = dnorm, args = list(mean = 0, sd = sd1),
+                geom = "area", xlim = alpha_lim, n = 1000,
+                fill = "#C0504D", alpha = 0.7) +
+  geom_function(fun = dnorm, args = list(mean = 0, sd = sd1),
+                xlim = alpha_lim, n = 1000,
+                color = "#C0504D", linewidth = 0.4) +
+  geom_hline(yintercept = 0, color = "grey90", linewidth = 0.3) +
+  labs(x = expression(alpha)) +
+  scale_x_continuous(breaks = alpha_breaks) +
+  coord_cartesian(xlim = alpha_lim) +
+  tema_mio() +
+  theme(axis.title.x = element_blank(),
+        axis.title.y = element_blank(),
+        axis.text.x  = element_blank(),
+        axis.text.y  = element_blank(),
+        axis.ticks.y = element_blank())
+
+p_pi_1 <- ggplot() +
+  stat_function(fun = function(p) dnorm(qlogis(p), 0, sd1) / (p * (1 - p)),
+                geom = "area", xlim = c(eps, 1 - eps), n = 5000,
+                fill = "#F3A447", alpha = 0.7) +
+  geom_function(fun = function(p) dnorm(qlogis(p), 0, sd1) / (p * (1 - p)),
+                xlim = c(eps, 1 - eps), n = 5000,
+                color = "#F3A447", linewidth = 0.4) +
+  geom_hline(yintercept = 0, color = "grey90", linewidth = 0.3) +
+  labs(x = "Probabilidad de gol") +
+  scale_x_continuous(breaks = pi_breaks,
+                     labels = pi_labels) +
+  coord_cartesian(xlim = c(0, 1)) +
+  tema_mio() +
+  theme(axis.title.x = element_blank(),
+        axis.title.y = element_blank(),
+        axis.text.x  = element_blank(),
+        axis.text.y  = element_blank(),
+        axis.ticks.y = element_blank())
+
+p_b0_2 <- ggplot() +
+  stat_function(fun = dnorm, args = list(mean = 0, sd = sd2),
+                geom = "area", xlim = alpha_lim, n = 1000,
+                fill = "#C0504D", alpha = 0.7) +
+  geom_function(fun = dnorm, args = list(mean = 0, sd = sd2),
+                xlim = alpha_lim, n = 1000,
+                color = "#C0504D", linewidth = 0.4) +
+  geom_hline(yintercept = 0, color = "grey90", linewidth = 0.3) +
+  labs(x = expression(alpha)) +
+  scale_x_continuous(breaks = alpha_breaks) +
+  coord_cartesian(xlim = alpha_lim) +
+  tema_mio() +
+  theme(axis.title.y = element_blank(),
+        axis.title.x = element_text(size = 12),
+        axis.text.x  = element_text(size = 8),
+        axis.text.y  = element_blank(),
+        axis.ticks.y = element_blank())
+
+p_pi_2 <- ggplot() +
+  stat_function(fun = function(p) dnorm(qlogis(p), 0, sd2) / (p * (1 - p)),
+                geom = "area", xlim = c(eps, 1 - eps), n = 5000,
+                fill = "#F3A447", alpha = 0.7) +
+  geom_function(fun = function(p) dnorm(qlogis(p), 0, sd2) / (p * (1 - p)),
+                xlim = c(eps, 1 - eps), n = 5000,
+                color = "#F3A447", linewidth = 0.4) +
+  geom_hline(yintercept = 0, color = "grey90", linewidth = 0.3) +
+  labs(x = "Probabilidad de gol") +
+  scale_x_continuous(breaks = pi_breaks,
+                     labels = pi_labels) +
+  coord_cartesian(xlim = c(0, 1)) +
+  tema_mio() +
+  theme(axis.title.y = element_blank(),
+        axis.title.x = element_text(size = 12),
+        axis.text.x  = element_text(size = 8),
+        axis.text.y  = element_blank(),
+        axis.ticks.y = element_blank())
+
+final_plot <- (p_b0_1 | p_pi_1) / (p_b0_2 | p_pi_2)
+
+final_plot <- wrap_elements(final_plot) +
+  labs(tag = "Densidad") +
+  theme(plot.tag = element_text(size = 12, angle = 90),
+        plot.tag.position = c(-0.02, 0.55),
+        plot.margin = margin(l = 15))
+
+ggsave(file.path(ruta_figuras, "densidades_efecto_expit.pdf"),
+       plot = final_plot,
+       width = W,
+       height = H,
+       units = "in")
+
+rm(final_plot, 
+   p_b0_1, 
+   p_pi_1, 
+   p_b0_2, 
+   p_pi_2, 
+   sd1,
+   sd2,
+   pi_breaks,
+   pi_labels,
+   alpha_lim,
+   alpha_breaks,
+   eps)
+
 #---- Distribuciones para sigma_jugador ----
 
 sigma <- seq(0.001, 3, length.out = 1000)
