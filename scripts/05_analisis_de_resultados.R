@@ -4140,24 +4140,81 @@ shot_angle <- function(x, y, largo, ancho) {
   return(angulo)
 }
 
-# Prueba con un disparo:
-x <- 85
-y <- 30
+# Estos son los puntos a graficar:
+puntos <- data.frame(
+  id = c(3, 2, 1),
+  x  = c(85, 76, 90),
+  y  = c(45, 34, 10)
+)
 
-shot_distance(x, y, 110, 70)
-shot_distance(x, y, 105, 68)
-shot_distance(x, y, 100, 65)
-shot_angle(x, y, 110, 70)
-shot_angle(x, y, 105, 68)
-shot_angle(x, y, 100, 65)
+canchas <- data.frame(
+  cancha = c("Estándar", "San Lorenzo", "Deportivo Riestra"),
+  largo  = c(105, 110, 100),
+  ancho  = c(68, 70, 65)
+)
+
+tiros <- merge(puntos, canchas)
+
+x_real <- tiros$x * tiros$largo / 105
+y_real <- tiros$y * tiros$ancho / 68
+
+tiros$x_est <- 105 - (tiros$largo - x_real)
+tiros$y_est <- 34 + (y_real - tiros$ancho / 2)
+
+tiros$dist <- shot_distance(tiros$x, tiros$y, tiros$largo, tiros$ancho)
+tiros$angulo <- shot_angle(tiros$x, tiros$y, tiros$largo, tiros$ancho)
+
+cancha <- ggplot(tiros, aes(x_est, y_est, color = cancha)) +
+  annotate_pitch(dimensions = pitch_international) +
+  geom_point(size = 3.5) +
+  geom_text(aes(label = id), color = "white", fontface = "bold", size = 2.5) +
+  scale_color_manual(name = "Cancha",
+                     values = c("Estándar" = "#8064A2", "San Lorenzo" = "#F3A447", "Deportivo Riestra" = "#4BACC6")) +
+  theme_pitch(aspect_ratio = NULL) +
+  coord_flip(xlim = c(52.5, 105), ylim = c(0, 68), expand = FALSE) +
+  theme(aspect.ratio = 52.5 / 68,
+        legend.position = "inside",
+        legend.position.inside = c(0.83, 0.3),
+        legend.direction = "vertical",
+        legend.background = element_rect(fill = alpha("white", 0.85), colour = "black"),
+        legend.key = element_blank(),
+        legend.title = element_text(size = 11, hjust = 0.5, vjust = 0.5),
+        legend.text = element_text(size = 9))
+
+ggsave(file.path(ruta_figuras, "dif_dist_disparos.pdf"),
+       plot = cancha,
+       width = W,
+       height = H,
+       units = "in")
+
+# Calculo las diferencias:
+
+# En cancha estandar:
+shot_distance(x = 85, y = 45, largo = 105, ancho = 68)
+shot_distance(x = 76, y = 34, largo = 105, ancho = 68)
+shot_distance(x = 90, y = 10, largo = 105, ancho = 68)
+
+# En San Lorenzo:
+shot_distance(x = 85, y = 45, largo = 110, ancho = 70)
+shot_distance(x = 76, y = 34, largo = 110, ancho = 70)
+shot_distance(x = 90, y = 10, largo = 110, ancho = 70)
+
+# En Riestra:
+shot_distance(x = 85, y = 45, largo = 100, ancho = 65)
+shot_distance(x = 76, y = 34, largo = 100, ancho = 65)
+shot_distance(x = 90, y = 10, largo = 100, ancho = 65)
 
 rm(datos_a_chequear, 
    tamaños_canchas, 
    equipos_cancha_distinta, 
    shot_angle, 
    shot_distance, 
-   x,
-   y)
+   puntos, 
+   cancha, 
+   canchas, 
+   x_real, 
+   y_real, 
+   tiros)
 
 #---- xG vs Goles por jugador ----
 
