@@ -1486,6 +1486,170 @@ rm(tiro_promedio_mod1,
    muestras_tipico_mod2, 
    muestras_tipico_mod3)
 
+#---- Posteriors de disparo tipico por modelo en un mismo panel ----
+
+tiro_promedio_mod1 <- muestras_tipico_mod1 %>%
+  mutate(parametro = "xG") %>% 
+  ggplot(aes(x = pi, y = parametro)) +
+  stat_halfeye(fill = "#F3A447",
+               color = "#F3A447",
+               alpha = 0.6,
+               .width = 0.9,
+               point_interval = mean_qi,
+               interval_color = "black",
+               point_color = "black") +
+  scale_y_discrete(labels = function(x) rep(" ", length(x)), 
+                   expand = expansion(add = c(0.1, 0.2))) +
+  scale_x_continuous(limits = c(0.05, 0.35),
+                     breaks = seq(0.05, 0.35, by = 0.05),
+                     labels = scales::label_number(accuracy = 0.01,
+                                                   decimal.mark = ",")) +
+  tema_mio() +  
+  theme(axis.text.y = element_blank(),
+        panel.grid.major.x = element_line(color = "grey80", linewidth = 0.5),
+        panel.grid.minor.x = element_line(color = "grey90", linewidth = 0.3),
+        panel.grid.major.y = element_line(color = "grey80", linewidth = 0.5),
+        panel.grid.minor.y = element_line(color = "grey90", linewidth = 0.3), 
+        axis.title.x = element_text(size = 12),
+        axis.text.x = element_blank()) + 
+  labs(x = NULL,
+       y = NULL)
+
+tiro_promedio_mod2 <- muestras_tipico_mod2 %>%
+  mutate(posicion = recode(posicion,
+                           "0" = "DF",
+                           "1" = "DL",
+                           "2" = "MCD",
+                           "3" = "MCO"),
+         posicion = factor(posicion,
+                           levels = c("DF",
+                                      "MCD",
+                                      "MCO",
+                                      "DL"))) %>% 
+  ggplot(aes(x = pi, y = posicion, fill = posicion)) +
+  stat_halfeye(alpha = 0.6,
+               .width = 0.9,
+               fill = "#F3A447",
+               color = "#F3A447",
+               point_interval = mean_qi,
+               interval_color = "black",
+               point_color = "black") + 
+  scale_y_discrete(labels = function(x) parse(text = x)) +
+  scale_x_continuous(limits = c(0.05, 0.35),
+                     breaks = seq(0.05, 0.35, by = 0.05),
+                     labels = scales::label_number(accuracy = 0.01,
+                                                   decimal.mark = ",")) +
+  tema_mio() +  
+  theme(axis.text.y = element_text(size = 12),
+        panel.grid.major.x = element_line(color = "grey80", linewidth = 0.5),
+        panel.grid.minor.x = element_line(color = "grey90", linewidth = 0.3),
+        panel.grid.major.y = element_line(color = "grey80", linewidth = 0.5),
+        panel.grid.minor.y = element_line(color = "grey90", linewidth = 0.3), 
+        axis.title.x = element_text(size = 12), 
+        axis.text.x = element_text(size = 8),
+        legend.position = "none") +
+  labs(x = "Probabilidad de gol",
+       y = NULL)
+
+datos_tiro <- muestras_tipico_mod3 %>%
+  mutate(posicion = recode(posicion,
+                           "DF" = "DF",
+                           "MF_no_ofen" = "MCD",
+                           "MF_ofen" = "MCO",
+                           "FW" = "DL"),
+         posicion = factor(posicion, 
+                           levels = c("DF",
+                                      "MCD",
+                                      "MCO",
+                                      "DL"))) %>%
+  group_by(id_jugador, posicion) %>%
+  summarise(media = mean(pi),
+            li = quantile(pi, 0.05),  
+            ls = quantile(pi, 0.95),   
+            .groups = "drop") %>%
+  arrange(posicion, media) %>%
+  mutate(jugador_num = row_number())
+
+# Punto medio de cada grupo de posición en el eje Y
+centros_pos <- datos_tiro %>%
+  group_by(posicion) %>%
+  summarise(centro = (min(jugador_num) + max(jugador_num)) / 2,
+            .groups = "drop")
+
+limites_pos <- datos_tiro %>%
+  group_by(posicion) %>%
+  summarise(maximo = max(jugador_num), .groups = "drop") %>%
+  slice(-n()) %>% 
+  pull(maximo) + 0.5
+
+tiro_promedio_mod3 <- datos_tiro %>%
+  ggplot(aes(x = media, y = jugador_num, color = posicion)) +
+  geom_linerange(aes(xmin = li, xmax = ls),
+                 linewidth = 1) +
+  geom_point(size = 2) +
+  scale_x_continuous(breaks = seq(0.05, 0.35, by = 0.05),
+                     labels = scales::label_number(accuracy = 0.01, 
+                                                   decimal.mark = ",")) +
+  scale_y_continuous(breaks = centros_pos$centro,
+                     labels = as.character(centros_pos$posicion),
+                     minor_breaks = limites_pos) +
+  coord_cartesian(xlim = c(0.05, 0.35)) +
+  scale_color_manual(name = "Posición",
+                     values = cols,
+                     labels = c("DF",
+                                "MCD",
+                                "MCO",
+                                "DL")) +
+  tema_mio() +
+  theme(panel.grid.major.x = element_line(color = "grey80", linewidth = 0.5),
+        panel.grid.minor.x = element_line(color = "grey90", linewidth = 0.3),
+        panel.grid.major.y = element_blank(),                          # sin líneas en las etiquetas
+        panel.grid.minor.y = element_line(color = "grey80", linewidth = 0.5),  # líneas en los separadores
+        axis.title.x = element_text(size = 12),
+        axis.title = element_text(size = 12),
+        axis.title.y = element_blank(),
+        axis.text.x = element_text(size = 8),
+        axis.text.y = element_text(size = 12),
+        axis.ticks.y = element_blank(),
+        legend.background = element_blank(),
+        legend.box.background = element_blank(), 
+        legend.position = "none") + 
+  labs(x = "Probabilidad de gol")
+
+margen <- theme(plot.margin = margin(t = 5, r = 5, b = 5, l = 5))
+margen2 <- theme(plot.margin = margin(t = 5, r = 21, b = 5, l = 5))
+
+tiro_promedio_mod1 <- tiro_promedio_mod1 + margen
+tiro_promedio_mod2 <- tiro_promedio_mod2 + margen
+tiro_promedio_mod3 <- tiro_promedio_mod3 + margen2
+
+combinado <- tiro_promedio_mod1 / tiro_promedio_mod2 +
+  plot_layout(heights = c(1, 3))
+
+ggsave(file.path(ruta_figuras, "tiro_promedio_mod_1_y_2.pdf"), 
+       plot = combinado, 
+       width = W, 
+       height = H+2, 
+       units = "in")
+ggsave(file.path(ruta_figuras, "tiro_promedio_mod3_cambiado.pdf"),
+       plot = tiro_promedio_mod3,
+       width = W,
+       height = H,
+       units = "in")
+
+rm(tiro_promedio_mod1, 
+   tiro_promedio_mod2, 
+   tiro_promedio_mod3, 
+   muestras_tipico_mod1, 
+   muestras_tipico_mod2, 
+   muestras_tipico_mod3, 
+   centros_pos, 
+   datos_tiro, 
+   margen, 
+   margen2, 
+   combinado, 
+   limites_pos)
+
 #---- Obtener los valores x e y de un disparo no tan tipico ----
 
 # Voy a calcular la distancia y el angulo de un disparo no tan tipico. 
@@ -1720,6 +1884,170 @@ rm(tiro_no_tan_tipico_mod1,
    muestras_no_tan_tipico_mod1,
    muestras_no_tan_tipico_mod2,
    muestras_no_tan_tipico_mod3)
+
+#---- Posteriors de disparo no tan tipico por modelo en un mismo panel ----
+
+tiro_no_tan_tipico_mod1 <- muestras_no_tan_tipico_mod1 %>%
+  mutate(parametro = "xG") %>% 
+  ggplot(aes(x = pi, y = parametro)) +
+  stat_halfeye(fill = "#F3A447",
+               color = "#F3A447",
+               alpha = 0.6,
+               .width = 0.9,
+               point_interval = mean_qi,
+               interval_color = "black",
+               point_color = "black") +
+  scale_y_discrete(labels = function(x) rep(" ", length(x)), 
+                   expand = expansion(add = c(0.1, 0.2))) +
+  scale_x_continuous(limits = c(0.05, 0.45),
+                     breaks = seq(0.05, 0.45, by = 0.05),
+                     labels = scales::label_number(accuracy = 0.01,
+                                                   decimal.mark = ",")) +
+  tema_mio() +  
+  theme(axis.text.y = element_blank(),
+        panel.grid.major.x = element_line(color = "grey80", linewidth = 0.5),
+        panel.grid.minor.x = element_line(color = "grey90", linewidth = 0.3),
+        panel.grid.major.y = element_line(color = "grey80", linewidth = 0.5),
+        panel.grid.minor.y = element_line(color = "grey90", linewidth = 0.3), 
+        axis.title.x = element_text(size = 12),
+        axis.text.x = element_blank()) + 
+  labs(x = NULL,
+       y = NULL)
+
+tiro_no_tan_tipico_mod2 <- muestras_no_tan_tipico_mod2 %>%
+  mutate(posicion = recode(posicion,
+                           "0" = "DF",
+                           "1" = "DL",
+                           "2" = "MCD",
+                           "3" = "MCO"),
+         posicion = factor(posicion,
+                           levels = c("DF",
+                                      "MCD",
+                                      "MCO",
+                                      "DL"))) %>% 
+  ggplot(aes(x = pi, y = posicion, fill = posicion)) +
+  stat_halfeye(alpha = 0.6,
+               .width = 0.9,
+               fill = "#F3A447",
+               color = "#F3A447",
+               point_interval = mean_qi,
+               interval_color = "black",
+               point_color = "black") + 
+  scale_y_discrete(labels = function(x) parse(text = x)) +
+  scale_x_continuous(limits = c(0.05, 0.45),
+                     breaks = seq(0.05, 0.45, by = 0.05),
+                     labels = scales::label_number(accuracy = 0.01,
+                                                   decimal.mark = ",")) +
+  tema_mio() +  
+  theme(axis.text.y = element_text(size = 12),
+        panel.grid.major.x = element_line(color = "grey80", linewidth = 0.5),
+        panel.grid.minor.x = element_line(color = "grey90", linewidth = 0.3),
+        panel.grid.major.y = element_line(color = "grey80", linewidth = 0.5),
+        panel.grid.minor.y = element_line(color = "grey90", linewidth = 0.3), 
+        axis.title.x = element_text(size = 12), 
+        axis.text.x = element_text(size = 8),
+        legend.position = "none") +
+  labs(x = "Probabilidad de gol",
+       y = NULL)
+
+datos_tiro <- muestras_no_tan_tipico_mod3 %>%
+  mutate(posicion = recode(posicion,
+                           "DF" = "DF",
+                           "MF_no_ofen" = "MCD",
+                           "MF_ofen" = "MCO",
+                           "FW" = "DL"),
+         posicion = factor(posicion, 
+                           levels = c("DF",
+                                      "MCD",
+                                      "MCO",
+                                      "DL"))) %>%
+  group_by(id_jugador, posicion) %>%
+  summarise(media = mean(pi),
+            li = quantile(pi, 0.05),  
+            ls = quantile(pi, 0.95),   
+            .groups = "drop") %>%
+  arrange(posicion, media) %>%
+  mutate(jugador_num = row_number())
+
+# Punto medio de cada grupo de posición en el eje Y
+centros_pos <- datos_tiro %>%
+  group_by(posicion) %>%
+  summarise(centro = (min(jugador_num) + max(jugador_num)) / 2,
+            .groups = "drop")
+
+limites_pos <- datos_tiro %>%
+  group_by(posicion) %>%
+  summarise(maximo = max(jugador_num), .groups = "drop") %>%
+  slice(-n()) %>% 
+  pull(maximo) + 0.5
+
+tiro_no_tan_tipico_mod3 <- datos_tiro %>%
+  ggplot(aes(x = media, y = jugador_num, color = posicion)) +
+  geom_linerange(aes(xmin = li, xmax = ls),
+                 linewidth = 1) +
+  geom_point(size = 2) +
+  scale_x_continuous(breaks = seq(0.05, 0.45, by = 0.05),
+                     labels = scales::label_number(accuracy = 0.01, 
+                                                   decimal.mark = ",")) +
+  scale_y_continuous(breaks = centros_pos$centro,
+                     labels = as.character(centros_pos$posicion),
+                     minor_breaks = limites_pos) +
+  coord_cartesian(xlim = c(0.05, 0.45)) +
+  scale_color_manual(name = "Posición",
+                     values = cols,
+                     labels = c("DF",
+                                "MCD",
+                                "MCO",
+                                "DL")) +
+  tema_mio() +
+  theme(panel.grid.major.x = element_line(color = "grey80", linewidth = 0.5),
+        panel.grid.minor.x = element_line(color = "grey90", linewidth = 0.3),
+        panel.grid.major.y = element_blank(),                          # sin líneas en las etiquetas
+        panel.grid.minor.y = element_line(color = "grey80", linewidth = 0.5),  # líneas en los separadores
+        axis.title.x = element_text(size = 12),
+        axis.title = element_text(size = 12),
+        axis.title.y = element_blank(),
+        axis.text.x = element_text(size = 8),
+        axis.text.y = element_text(size = 12),
+        axis.ticks.y = element_blank(),
+        legend.background = element_blank(),
+        legend.box.background = element_blank(), 
+        legend.position = "none") + 
+  labs(x = "Probabilidad de gol")
+
+margen <- theme(plot.margin = margin(t = 5, r = 5, b = 5, l = 5))
+margen2 <- theme(plot.margin = margin(t = 5, r = 21, b = 5, l = 5))
+
+tiro_no_tan_tipico_mod1 <- tiro_no_tan_tipico_mod1 + margen
+tiro_no_tan_tipico_mod2 <- tiro_no_tan_tipico_mod2 + margen
+tiro_no_tan_tipico_mod3 <- tiro_no_tan_tipico_mod3 + margen2
+
+combinado <- tiro_no_tan_tipico_mod1 / tiro_no_tan_tipico_mod2 +
+  plot_layout(heights = c(1, 3))
+
+ggsave(file.path(ruta_figuras, "tiro_no_tipico_mod_1_y_2.pdf"), 
+       plot = combinado, 
+       width = W, 
+       height = H+2, 
+       units = "in")
+ggsave(file.path(ruta_figuras, "tiro_no_tipico_mod3_cambiado.pdf"),
+       plot = tiro_no_tan_tipico_mod3,
+       width = W,
+       height = H,
+       units = "in")
+
+rm(tiro_no_tan_tipico_mod1, 
+   tiro_no_tan_tipico_mod2, 
+   tiro_no_tan_tipico_mod3, 
+   muestras_no_tan_tipico_mod1, 
+   muestras_no_tan_tipico_mod2, 
+   muestras_no_tan_tipico_mod3, 
+   centros_pos, 
+   datos_tiro, 
+   margen, 
+   margen2, 
+   combinado, 
+   limites_pos)
 
 #---- Traigo las muestras de 6 jugadores especificos ----
 muestras_gamma_6_jugadores_especificos <- read_csv(file.path(ruta_muestras, "muestras_6_jugadores_especificos.csv"))
