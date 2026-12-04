@@ -590,10 +590,10 @@ eps <- 1e-6
 p_b0_1 <- ggplot() +
   stat_function(fun = dnorm, args = list(mean = 0, sd = sd1),
                 geom = "area", xlim = alpha_lim, n = 1000,
-                fill = "#C0504D", alpha = 0.7) +
+                fill = "#4F81BD", alpha = 0.7) +
   geom_function(fun = dnorm, args = list(mean = 0, sd = sd1),
                 xlim = alpha_lim, n = 1000,
-                color = "#C0504D", linewidth = 0.4) +
+                color = "#4F81BD", linewidth = 0.4) +
   geom_hline(yintercept = 0, color = "grey90", linewidth = 0.3) +
   labs(x = expression(alpha)) +
   scale_x_continuous(breaks = alpha_breaks) +
@@ -608,10 +608,10 @@ p_b0_1 <- ggplot() +
 p_pi_1 <- ggplot() +
   stat_function(fun = function(p) dnorm(qlogis(p), 0, sd1) / (p * (1 - p)),
                 geom = "area", xlim = c(eps, 1 - eps), n = 5000,
-                fill = "#F3A447", alpha = 0.7) +
+                fill = "#92CDDC", alpha = 0.8) +
   geom_function(fun = function(p) dnorm(qlogis(p), 0, sd1) / (p * (1 - p)),
                 xlim = c(eps, 1 - eps), n = 5000,
-                color = "#F3A447", linewidth = 0.4) +
+                color = "#92CDDC", linewidth = 0.4) +
   geom_hline(yintercept = 0, color = "grey90", linewidth = 0.3) +
   labs(x = "Probabilidad de gol") +
   scale_x_continuous(breaks = pi_breaks,
@@ -627,10 +627,10 @@ p_pi_1 <- ggplot() +
 p_b0_2 <- ggplot() +
   stat_function(fun = dnorm, args = list(mean = 0, sd = sd2),
                 geom = "area", xlim = alpha_lim, n = 1000,
-                fill = "#C0504D", alpha = 0.7) +
+                fill = "#4F81BD", alpha = 0.7) +
   geom_function(fun = dnorm, args = list(mean = 0, sd = sd2),
                 xlim = alpha_lim, n = 1000,
-                color = "#C0504D", linewidth = 0.4) +
+                color = "#4F81BD", linewidth = 0.4) +
   geom_hline(yintercept = 0, color = "grey90", linewidth = 0.3) +
   labs(x = expression(alpha)) +
   scale_x_continuous(breaks = alpha_breaks) +
@@ -645,10 +645,10 @@ p_b0_2 <- ggplot() +
 p_pi_2 <- ggplot() +
   stat_function(fun = function(p) dnorm(qlogis(p), 0, sd2) / (p * (1 - p)),
                 geom = "area", xlim = c(eps, 1 - eps), n = 5000,
-                fill = "#F3A447", alpha = 0.7) +
+                fill = "#92CDDC", alpha = 0.8) +
   geom_function(fun = function(p) dnorm(qlogis(p), 0, sd2) / (p * (1 - p)),
                 xlim = c(eps, 1 - eps), n = 5000,
-                color = "#F3A447", linewidth = 0.4) +
+                color = "#92CDDC", linewidth = 0.4) +
   geom_hline(yintercept = 0, color = "grey90", linewidth = 0.3) +
   labs(x = "Probabilidad de gol") +
   scale_x_continuous(breaks = pi_breaks,
@@ -782,8 +782,8 @@ b0_labels_arriba <- c("-4", "-3", "-2", "-1", "0")
 p_b0_1 <- data.frame(b0 = prior_b0)  %>% 
   ggplot(aes(x = b0)) +
   geom_histogram(bins = 25, 
-                 fill = "#C0504D", 
-                 color = "#C0504D", 
+                 fill = "#4F81BD", 
+                 color = "#4F81BD", 
                  alpha = 0.7, 
                  linewidth = 0.2) +
   geom_hline(yintercept = 0, color = "grey90", linewidth = 0.3) +
@@ -802,9 +802,9 @@ p_b0_1 <- data.frame(b0 = prior_b0)  %>%
 p_pi_1 <- data.frame(pi = prior_pi) %>% 
   ggplot(aes(x = pi)) +
   geom_histogram(bins = 25, 
-                 fill = "#F3A447",
-                 color = "#F3A447",
-                 alpha = 0.7, 
+                 fill = "#92CDDC",
+                 color = "#92CDDC",
+                 alpha = 0.8, 
                  linewidth = 0.2) +
   labs(x = "Probabilidad de gol") +
   scale_x_continuous(limits = c(0, 1),
@@ -827,6 +827,58 @@ final_plot <- (p_b0_1 | p_pi_1) %>%
         plot.margin = margin(l = 15))
 
 ggsave(file.path(ruta_figuras, "mostrar_intervalo.pdf"),
+       plot = final_plot,
+       width = W + 2,
+       height = H,
+       units = "in")
+
+#---- Densidades para intervalo de prior -----
+
+pi_breaks <- c(0, 0.25, 0.5, 0.75, 1)
+pi_labels <- c("0", "0,25", "0,5", "0,75", "1")
+b0_breaks_arriba <- -4:0
+
+dens_b0 <- data.frame(b0 = seq(-4, 0, length.out = 1000))
+dens_b0$dens <- dnorm(dens_b0$b0, mean = -2, sd = 0.5)
+
+dens_pi <- data.frame(pi = seq(0.001, 0.999, length.out = 1000))
+dens_pi$dens <- dnorm(qlogis(dens_pi$pi), mean = -2, sd = 0.5) / 
+  (dens_pi$pi * (1 - dens_pi$pi))
+
+tema_dens <- theme(axis.title.x = element_text(size = 15),
+                   axis.title.y = element_blank(),
+                   axis.text.x  = element_text(size = 11),
+                   axis.text.y  = element_blank(),
+                   axis.ticks.y = element_blank())
+
+p_b0_1 <- ggplot(dens_b0, aes(x = b0, y = dens)) +
+  geom_area(fill = "#4F81BD", color = "#4F81BD", 
+            alpha = 0.7, linewidth = 0.4) +
+  labs(x = expression(alpha)) +
+  scale_x_continuous(limits = c(-4, 0),
+                     breaks = b0_breaks_arriba,
+                     labels = as.character(b0_breaks_arriba)) +
+  tema_mio() + 
+  tema_dens
+
+p_pi_1 <- ggplot(dens_pi, aes(x = pi, y = dens)) +
+  geom_area(fill = "#92CDDC", color = "#4BACC6", 
+            alpha = 0.8, linewidth = 0.4) +
+  labs(x = "Probabilidad de gol") +
+  scale_x_continuous(limits = c(0, 1),
+                     breaks = pi_breaks,
+                     labels = pi_labels) +
+  tema_mio() + 
+  tema_dens
+
+final_plot <- (p_b0_1 | p_pi_1) %>% 
+  wrap_elements() +
+  labs(tag = "Densidad") +
+  theme(plot.tag = element_text(size = 16, angle = 90),
+        plot.tag.position = c(-0.01, 0.55),
+        plot.margin = margin(l = 15))
+
+ggsave(file.path(ruta_figuras, "densidades_mostrar_intervalo.pdf"),
        plot = final_plot,
        width = W + 2,
        height = H,
