@@ -1629,7 +1629,7 @@ combinado <- tiro_promedio_mod1 / tiro_promedio_mod2 +
 ggsave(file.path(ruta_figuras, "tiro_promedio_mod_1_y_2.pdf"), 
        plot = combinado, 
        width = W, 
-       height = H+2, 
+       height = H+0.9, 
        units = "in")
 ggsave(file.path(ruta_figuras, "tiro_promedio_mod3_cambiado.pdf"),
        plot = tiro_promedio_mod3,
@@ -2028,7 +2028,7 @@ combinado <- tiro_no_tan_tipico_mod1 / tiro_no_tan_tipico_mod2 +
 ggsave(file.path(ruta_figuras, "tiro_no_tipico_mod_1_y_2.pdf"), 
        plot = combinado, 
        width = W, 
-       height = H+2, 
+       height = H+0.9, 
        units = "in")
 ggsave(file.path(ruta_figuras, "tiro_no_tipico_mod3_cambiado.pdf"),
        plot = tiro_no_tan_tipico_mod3,
@@ -4385,17 +4385,17 @@ crps_resumido3 <- df %>%
 ggsave(file.path(ruta_figuras, "crps1_resumido.pdf"),
        plot = crps_resumido1,
        width = W ,
-       height = H,
+       height = H-0.7,
        units = "in")
 ggsave(file.path(ruta_figuras, "crps2_resumido.pdf"),
        plot = crps_resumido2,
-       width = W ,
-       height = H,
+       width = W,
+       height = H-0.7,
        units = "in")
 ggsave(file.path(ruta_figuras, "crps3_resumido.pdf"),
        plot = crps_resumido3,
-       width = W ,
-       height = H,
+       width = W,
+       height = H-0.7,
        units = "in")
 
 rm(crps_resumido1, 
@@ -4590,7 +4590,7 @@ xG_vs_goles <- df %>%
 ggsave(file.path(ruta_figuras, "xG_vs_goles.pdf"),
        plot = xG_vs_goles,
        width = W,
-       height = H+1,
+       height = H+0.9,
        units = "in")
 
 rm(xG_vs_goles)
